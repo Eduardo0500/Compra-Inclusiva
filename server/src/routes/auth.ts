@@ -8,7 +8,7 @@ import { logAudit } from '../audit';
 export const authRouter = Router();
 
 const loginLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000, max: 10,
+  windowMs: 15 * 60 * 1000, max: 50,
   message: { error: 'Demasiados intentos. Espera 15 minutos.' },
   standardHeaders: true, legacyHeaders: false,
 });
@@ -18,7 +18,10 @@ authRouter.post('/login', loginLimiter, async (req, res) => {
   const password = sanitizeString(req.body?.password);
   if (!email || !password) { res.status(400).json({ error: 'Correo y contraseña son obligatorios.' }); return; }
 
-  const { rows } = await db.execute({ sql: `SELECT * FROM users WHERE email = ? AND active = 1`, args: [email] });
+  const { rows } = await db.execute({
+    sql: `SELECT * FROM users WHERE email = ? COLLATE NOCASE AND active = 1`,
+    args: [email],
+  });
   const user = rows[0] as Record<string, unknown> | undefined;
   if (!user) { res.status(401).json({ error: 'Correo o contraseña incorrectos.' }); return; }
 

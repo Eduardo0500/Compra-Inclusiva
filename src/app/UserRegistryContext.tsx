@@ -2,7 +2,10 @@ import { createContext, useCallback, useContext, useMemo, useState, type ReactNo
 import { DEFAULT_PREFERENCES } from '../types/accessibility';
 import type { DisabilityType, User } from '../types/user';
 import { DEMO_PASSWORD_HASH, hashPassword, verifyPassword } from '../services/password';
+import { userRepo } from '../services/repositories';
 import { safeStorage, STORAGE_KEYS } from '../services/storage';
+
+const USE_API = Boolean(import.meta.env.VITE_API_BASE_URL);
 
 const DEMO_USERS: User[] = [
   {
@@ -62,6 +65,10 @@ const DEMO_USERS: User[] = [
   },
 ];
 
+function emailsEqual(a: string, b: string): boolean {
+  return a.trim().toLocaleLowerCase('es') === b.trim().toLocaleLowerCase('es');
+}
+
 function normalizeDisabilities(user: User): User {
   const declared = Array.isArray(user.disabilities) && user.disabilities.length
     ? user.disabilities
@@ -84,9 +91,11 @@ function readRegistry(): User[] {
   stored.forEach((user) => byId.set(user.id, user));
   const migrated = [...byId.values()].map((user) => {
     const normalized = normalizeDisabilities(user);
-    return DEMO_USERS.some((demo) => demo.id === user.id) && !normalized.passwordHash
-      ? { ...normalized, passwordHash: DEMO_PASSWORD_HASH }
-      : normalized;
+    const demo = DEMO_USERS.find((item) => item.id === user.id || emailsEqual(item.email, user.email));
+    // Las cuentas demo/admin deben conservar su hash conocido; si el almacenamiento
+    // local se corrompió o llegó un usuario de API sin hash, no pueden entrar.
+    if (demo) return { ...normalized, id: demo.id, passwordHash: demo.passwordHash };
+    return normalized;
   });
   safeStorage.set(STORAGE_KEYS.users, migrated);
   return migrated;
@@ -129,12 +138,22 @@ export function UserRegistryProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const registerUser = useCallback(async (user: User, password: string) => {
-    if (users.some((item) => item.email.toLocaleLowerCase('es') === user.email.trim().toLocaleLowerCase('es'))) {
+    if (users.some((item) => emailsEqual(item.email, user.email))) {
       throw new Error('Este correo ya tiene una cuenta.');
+    }
+    let remote: Partial<User> = {};
+    if (USE_API) {
+      try {
+        remote = await userRepo.register({ ...user, email: user.email.trim() }, password);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : '';
+        if (/ya tiene una cuenta|HTTP 409/i.test(message)) throw error;
+      }
     }
     const registered = normalizeDisabilities({
       ...user,
-      id: user.id || `user-${Date.now()}-${Math.random().toString(16).slice(2)}`,
+      ...remote,
+      id: remote.id || user.id || `user-${Date.now()}-${Math.random().toString(16).slice(2)}`,
       email: user.email.trim(),
       passwordHash: await hashPassword(password),
       cart: {},
@@ -146,9 +165,30 @@ export function UserRegistryProvider({ children }: { children: ReactNode }) {
   }, [users, persist]);
 
   const authenticate = useCallback(async (email: string, password: string) => {
-    const found = users.find((item) => item.email.toLocaleLowerCase('es') === email.trim().toLocaleLowerCase('es'));
-    if (!found || !(await verifyPassword(password, found.passwordHash))) return null;
-    return normalizeDisabilities(found);
+    const local = users.find((item) => emailsEqual(item.email, email));
+    if (USE_API) {
+      const remote = await userRepo.authenticate(email.trim(), password);
+      if (remote) {
+        return normalizeDisabilities({
+          id: remote.id,
+          name: remote.name,
+          email: remote.email,
+          role: remote.role,
+          disabilities: remote.disabilities ?? local?.disabilities ?? [],
+          disability: remote.disability ?? local?.disability,
+          disabilityConsent: remote.disabilityConsent ?? local?.disabilityConsent ?? false,
+          accessibilityPreferences: remote.accessibilityPreferences ?? local?.accessibilityPreferences ?? DEFAULT_PREFERENCES,
+          registeredAt: remote.registeredAt ?? local?.registeredAt,
+          passwordHash: local?.passwordHash,
+          cart: local?.cart ?? {},
+          orders: local?.orders ?? [],
+          disabilityLevels: remote.disabilityLevels ?? local?.disabilityLevels,
+          deliveryAddress: local?.deliveryAddress,
+        });
+      }
+    }
+    if (!local || !(await verifyPassword(password, local.passwordHash))) return null;
+    return normalizeDisabilities(local);
   }, [users]);
 
   const removeUser = useCallback((id: string) => {

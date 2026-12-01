@@ -8,35 +8,7 @@ import { useAccessibility } from '../../app/AccessibilityContext';
 import { useUserRegistry } from '../../app/UserRegistryContext';
 import { CATALOG_KIND_LABELS, catalogKindForUser, needsLabel, needsForUser } from '../../services/identity';
 import { DEMO_PASSWORD } from '../../services/password';
-import { DEFAULT_PREFERENCES } from '../../types/accessibility';
-import type { User } from '../../types/user';
 import logo from '../../assets/logo.png';
-
-const API_BASE = import.meta.env.VITE_API_BASE_URL ?? '';
-const USE_API  = Boolean(API_BASE);
-
-/** Login vía API — establece cookie httpOnly en el servidor */
-async function loginViaApi(email: string, password: string): Promise<User | null> {
-  try {
-    const res = await fetch(`${API_BASE}/api/auth/login`, {
-      method: 'POST',
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password }),
-    });
-    if (!res.ok) return null;
-    const data = await res.json() as User;
-    return {
-      ...data,
-      accessibilityPreferences: { ...DEFAULT_PREFERENCES, ...(data.accessibilityPreferences ?? {}) },
-      disabilities: Array.isArray(data.disabilities) ? data.disabilities : [],
-      cart: {},
-      orders: [],
-    };
-  } catch {
-    return null;
-  }
-}
 
 interface LoginValues {
   email: string;
@@ -72,11 +44,7 @@ export function LoginPage() {
     setLoginError('');
     setBusy(true);
     try {
-      // Si hay API, el login va por el servidor (establece cookie JWT)
-      // Si no, va por localStorage (modo demo)
-      const user = USE_API
-        ? await loginViaApi(formValues.email, formValues.password)
-        : await authenticate(formValues.email, formValues.password);
+      const user = await authenticate(formValues.email, formValues.password);
 
       if (!user) {
         const message = 'Correo o contraseña incorrectos. Revisa los datos e inténtalo otra vez.';

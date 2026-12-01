@@ -78,18 +78,28 @@ registerRouter.post('/', async (req, res) => {
   if (!name || !email || password.length < 8) {
     res.status(400).json({ error: 'Nombre, correo y contraseña (mínimo 8 caracteres) son obligatorios.' }); return;
   }
-  const { rows: ex } = await db.execute({ sql: `SELECT id FROM users WHERE email=?`, args: [email] });
+  const { rows: ex } = await db.execute({ sql: `SELECT id FROM users WHERE email=? COLLATE NOCASE`, args: [email] });
   if (ex.length) { res.status(409).json({ error: 'Este correo ya tiene una cuenta.' }); return; }
   const hash = await hashPbkdf2(password);
   const id = (body.id as string) || `user-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+  const disabilities = Array.isArray(body.disabilities) ? body.disabilities : [];
+  const prefs = body.accessibilityPreferences ?? {};
+  const levels = body.disabilityLevels ?? {};
+  const registeredAt = (body.registeredAt as string) ?? new Date().toISOString();
+  const consent = body.disabilityConsent ? 1 : 0;
   await db.execute({
     sql: `INSERT INTO users (id,name,email,role,password_hash,disabilities,disability_consent,accessibility_prefs,disability_levels,registered_at) VALUES (?,?,?,?,?,?,?,?,?,?)`,
     args: [id, name, email, 'user', hash,
-           JSON.stringify(Array.isArray(body.disabilities) ? body.disabilities : []),
-           body.disabilityConsent ? 1 : 0,
-           JSON.stringify(body.accessibilityPreferences ?? {}),
-           JSON.stringify(body.disabilityLevels ?? {}),
-           (body.registeredAt as string) ?? new Date().toISOString()],
+           JSON.stringify(disabilities),
+           consent,
+           JSON.stringify(prefs),
+           JSON.stringify(levels),
+           registeredAt],
   });
-  res.status(201).json({ id, name, email, role: 'user' });
+  res.status(201).json({
+    id, name, email, role: 'user',
+    disabilities, disabilityConsent: Boolean(consent),
+    accessibilityPreferences: prefs, disabilityLevels: levels,
+    registeredAt,
+  });
 });

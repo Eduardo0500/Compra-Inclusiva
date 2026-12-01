@@ -99,12 +99,10 @@ export async function initDb() {
 // ── Seed idempotente ────────────────────────────────────────────────────────
 
 export async function runSeed() {
+  await seedCategories();
   const { rows } = await db.execute(`SELECT COUNT(*) as n FROM products`);
   const count = rows[0]?.n as number ?? 0;
-  if (count > 0) return;
-
-  await seedCategories();
-  await seedProducts();
+  if (count === 0) await seedProducts();
   await seedUsers();
   await seedAdmin();
 }
@@ -170,9 +168,13 @@ async function seedUsers() {
 
   for (const u of demos) {
     await db.execute({
-      sql: `INSERT OR IGNORE INTO users (id,name,email,role,password_hash,disabilities,disability_consent,accessibility_prefs,registered_at)
-            VALUES (?,?,?,?,?,?,?,?,?)`,
+      sql: `INSERT OR IGNORE INTO users (id,name,email,role,password_hash,disabilities,disability_consent,accessibility_prefs,registered_at,active)
+            VALUES (?,?,?,?,?,?,?,?,?,1)`,
       args: [u.id, u.name, u.email, 'user', DEMO_HASH, JSON.stringify(u.dis), u.consent, u.prefs, u.date],
+    });
+    await db.execute({
+      sql: `UPDATE users SET password_hash = ?, active = 1 WHERE id = ?`,
+      args: [DEMO_HASH, u.id],
     });
   }
 }

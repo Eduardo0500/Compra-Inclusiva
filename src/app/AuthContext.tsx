@@ -22,12 +22,19 @@ function readSessionUserId(): string | null {
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [userId, setUserId] = useState<string | null>(readSessionUserId);
+  const [sessionUser, setSessionUser] = useState<User | null>(null);
   const { users, addUser, updateUser: updateRegistryUser } = useUserRegistry();
   const { loadPrefs, prefs } = useAccessibility();
   const syncedPrefs = useRef<string>('');
   const initialised = useRef(false);
 
-  const user = useMemo(() => users.find((item) => item.id === userId) ?? null, [users, userId]);
+  const user = useMemo(() => {
+    const fromRegistry = users.find((item) => item.id === userId)
+      ?? users.find((item) => sessionUser && item.email.toLocaleLowerCase('es') === sessionUser.email.toLocaleLowerCase('es'))
+      ?? null;
+    if (fromRegistry) return fromRegistry;
+    return sessionUser && sessionUser.id === userId ? sessionUser : null;
+  }, [users, userId, sessionUser]);
 
   const applyUserPrefs = useCallback((next: User) => {
     const saved = { ...DEFAULT_PREFERENCES, ...next.accessibilityPreferences };
@@ -38,12 +45,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const login = useCallback((next: User) => {
     if (!users.some((item) => item.id === next.id)) addUser(next);
     safeSession.set(STORAGE_KEYS.sessionUserId, next.id);
+    setSessionUser(next);
     setUserId(next.id);
     applyUserPrefs(next);
   }, [users, addUser, applyUserPrefs]);
 
   const logout = useCallback(() => {
     safeSession.remove(STORAGE_KEYS.sessionUserId);
+    setSessionUser(null);
     setUserId(null);
     syncedPrefs.current = '';
     loadPrefs(DEFAULT_PREFERENCES);

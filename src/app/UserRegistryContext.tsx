@@ -50,6 +50,16 @@ const DEMO_USERS: User[] = [
     },
     passwordHash: DEMO_PASSWORD_HASH, cart: {}, orders: [],
   },
+  // Admin de demostración — credenciales: admin@comprafacil.com / Admin123
+  {
+    id: 'admin', name: 'Administrador', email: 'admin@comprafacil.com', role: 'admin',
+    disabilities: ['no_indica'], disabilityConsent: false,
+    registeredAt: '2026-11-01T00:00:00.000Z',
+    accessibilityPreferences: DEFAULT_PREFERENCES,
+    // Hash PBKDF2 de "Admin123" — generado con la misma función del frontend
+    passwordHash: 'pbkdf2$a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6$120000$551f20d41369e232874b0ca9a10628d5edb5cead20d692f577602a3d69e06ebb',
+    cart: {}, orders: [],
+  },
 ];
 
 function normalizeDisabilities(user: User): User {

@@ -2,3 +2,11 @@ node_modules
 dist
 .env
 .env.local
+
+# Servidor
+server/node_modules
+server/dist
+server/.env
+server/data/*.sqlite
+server/data/*.sqlite-wal
+server/data/*.sqlite-shm

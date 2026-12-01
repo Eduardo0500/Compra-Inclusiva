@@ -12,6 +12,32 @@ import { DEFAULT_PREFERENCES } from '../../types/accessibility';
 import type { User } from '../../types/user';
 import logo from '../../assets/logo.png';
 
+const API_BASE = import.meta.env.VITE_API_BASE_URL ?? '';
+const USE_API  = Boolean(API_BASE);
+
+/** Login vía API — establece cookie httpOnly en el servidor */
+async function loginViaApi(email: string, password: string): Promise<User | null> {
+  try {
+    const res = await fetch(`${API_BASE}/api/auth/login`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password }),
+    });
+    if (!res.ok) return null;
+    const data = await res.json() as User;
+    return {
+      ...data,
+      accessibilityPreferences: { ...DEFAULT_PREFERENCES, ...(data.accessibilityPreferences ?? {}) },
+      disabilities: Array.isArray(data.disabilities) ? data.disabilities : [],
+      cart: {},
+      orders: [],
+    };
+  } catch {
+    return null;
+  }
+}
+
 interface LoginValues {
   email: string;
   password: string;
@@ -46,24 +72,12 @@ export function LoginPage() {
     setLoginError('');
     setBusy(true);
     try {
-      const adminEmail = import.meta.env.VITE_ADMIN_EMAIL;
-      const adminPassword = import.meta.env.VITE_ADMIN_PASSWORD;
-      if (adminEmail && adminPassword
-        && formValues.email.trim().toLocaleLowerCase('es') === adminEmail.toLocaleLowerCase('es')
-        && formValues.password === adminPassword) {
-        const admin: User = {
-          id: 'admin', name: 'Administrador', email: adminEmail, role: 'admin',
-          disabilities: ['no_indica'], disabilityConsent: false,
-          accessibilityPreferences: DEFAULT_PREFERENCES,
-          registeredAt: new Date().toISOString(),
-        };
-        login(admin);
-        announce('Acceso de administrador correcto.');
-        navigate('/admin');
-        return;
-      }
+      // Si hay API, el login va por el servidor (establece cookie JWT)
+      // Si no, va por localStorage (modo demo)
+      const user = USE_API
+        ? await loginViaApi(formValues.email, formValues.password)
+        : await authenticate(formValues.email, formValues.password);
 
-      const user = await authenticate(formValues.email, formValues.password);
       if (!user) {
         const message = 'Correo o contraseña incorrectos. Revisa los datos e inténtalo otra vez.';
         setLoginError(message);
@@ -74,7 +88,11 @@ export function LoginPage() {
       const needs = needsForUser(user);
       login(user);
       announce(`Inicio de sesión correcto. Necesidades: ${needsLabel(needs)}. Catálogo asignado: ${CATALOG_KIND_LABELS[kind]}.`);
-      navigate(`/catalog/${kind}`);
+      if (user.role === 'admin') {
+        navigate('/admin');
+      } else {
+        navigate(`/catalog/${kind}`);
+      }
     } catch (error) {
       const message = error instanceof Error ? error.message : 'No se pudo iniciar sesión.';
       setLoginError(message);

@@ -19,7 +19,8 @@ export function AppNav() {
   const { announce } = useAccessibility();
   const navigate = useNavigate();
 
-  if (!isAuthenticated) return null;
+  // No mostrar en el panel de administración
+  if (!isAuthenticated || user?.role === 'admin') return null;
 
   return (
     <header className="app-header">

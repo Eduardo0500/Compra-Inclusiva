@@ -1,10 +1,5 @@
 import type { Product, ProductCategory } from '../../types/catalog';
 
-function art(icon: string, background: string, foreground: string): string {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="180" viewBox="0 0 240 180"><rect width="240" height="180" rx="16" fill="${background}"/><circle cx="120" cy="82" r="52" fill="${foreground}" opacity="0.16"/><text x="120" y="112" text-anchor="middle" font-size="72" font-family="Arial, sans-serif">${icon}</text></svg>`;
-  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
-}
-
 export const PRODUCTS: Product[] = [
   {
     id: 'arroz', name: 'Arroz integral',
@@ -13,7 +8,8 @@ export const PRODUCTS: Product[] = [
     details: ['Contenido: 1 kilogramo.', 'Grano entero sin refinar.', 'Conservar en lugar seco.'],
     transcript: 'Arroz integral. Bolsa de un kilogramo. Precio: ocho mil quinientos pesos. Grano entero, sin refinar.',
     price: 8500, category: 'Alimentos', available: true, stock: 24,
-    image: art('🍚', '#e8f3e8', '#1b6e1b'), imageAlt: 'Ilustración de una bolsa de arroz integral', icon: '🍚',
+    image: 'https://images.unsplash.com/photo-1586201375761-83865001e31c?w=400',
+    imageAlt: 'Bolsa de arroz integral abierta mostrando granos de color café claro', icon: '🍚',
     tags: ['granos', 'alimento básico', 'sin conservantes'],
   },
   {
@@ -23,7 +19,8 @@ export const PRODUCTS: Product[] = [
     details: ['Contenido: 500 gramos.', 'Alto contenido de fibra.', 'Consumir preferiblemente el mismo día.'],
     transcript: 'Pan integral. Paquete de quinientos gramos. Precio: seis mil doscientos pesos. Pan fresco con fibra.',
     price: 6200, category: 'Alimentos', available: true, stock: 18,
-    image: art('🍞', '#fff1d6', '#8a4b00'), imageAlt: 'Ilustración de una hogaza de pan integral', icon: '🍞',
+    image: 'https://images.unsplash.com/photo-1509440159596-0249088772ff?w=400',
+    imageAlt: 'Hogaza de pan integral con corteza dorada sobre tabla de madera', icon: '🍞',
     tags: ['pan', 'fresco', 'fibra'],
   },
   {
@@ -33,7 +30,8 @@ export const PRODUCTS: Product[] = [
     details: ['Contenido: 1 litro.', 'Larga duración.', 'Conservar en lugar fresco.'],
     transcript: 'Leche entera. Caja de un litro. Precio: cuatro mil novecientos pesos.',
     price: 4900, category: 'Alimentos', available: true, stock: 32,
-    image: art('🥛', '#e9f2ff', '#0047ab'), imageAlt: 'Ilustración de una caja de leche', icon: '🥛',
+    image: 'https://images.unsplash.com/photo-1550583724-b2692b85b150?w=400',
+    imageAlt: 'Caja de leche entera blanca sobre superficie clara', icon: '🥛',
     tags: ['leche', 'lácteo', 'bebida'],
   },
   {
@@ -43,7 +41,8 @@ export const PRODUCTS: Product[] = [
     details: ['Contenido: 1,5 litros.', 'Agua potable embotellada.', 'Envase reciclable.'],
     transcript: 'Agua mineral. Botella de un litro y medio. Precio: tres mil doscientos pesos.',
     price: 3200, category: 'Bebidas', available: true, stock: 40,
-    image: art('💧', '#e4f6ff', '#006b8a'), imageAlt: 'Ilustración de una botella de agua mineral', icon: '💧',
+    image: 'https://images.unsplash.com/photo-1548839140-29a749e1cf4d?w=400',
+    imageAlt: 'Botella transparente de agua mineral con burbujas', icon: '💧',
     tags: ['agua', 'potable', 'bebida'],
   },
   {
@@ -53,7 +52,8 @@ export const PRODUCTS: Product[] = [
     details: ['Contenido: 1 litro.', 'Sin azúcar añadida.', 'Conservar refrigerado después de abrir.'],
     transcript: 'Jugo natural. Botella de un litro. Precio: siete mil ochocientos pesos. Sin azúcar añadida.',
     price: 7800, category: 'Bebidas', available: true, stock: 20,
-    image: art('🧃', '#fff0e6', '#a84300'), imageAlt: 'Ilustración de una botella de jugo de frutas', icon: '🧃',
+    image: 'https://images.unsplash.com/photo-1600271886742-f049cd451bba?w=400',
+    imageAlt: 'Vaso de jugo de naranja natural junto a naranjas frescas', icon: '🧃',
     tags: ['jugo', 'frutas', 'sin azúcar'],
   },
   {
@@ -63,7 +63,8 @@ export const PRODUCTS: Product[] = [
     details: ['Contenido: 2 litros.', 'Aproximadamente 40 lavados.', 'Mantener fuera del alcance de niños.'],
     transcript: 'Detergente líquido. Botella de dos litros. Precio: dieciocho mil quinientos pesos. Para cuarenta lavados.',
     price: 18500, category: 'Limpieza', available: true, stock: 15,
-    image: art('🧴', '#efe9ff', '#4b2e9e'), imageAlt: 'Ilustración de una botella de detergente líquido', icon: '🧴',
+    image: 'https://images.unsplash.com/photo-1563453392212-326f5e854473?w=400',
+    imageAlt: 'Botella azul de detergente líquido para ropa sobre fondo blanco', icon: '🧴',
     tags: ['ropa', 'lavado', 'concentrado'],
   },
   {
@@ -73,7 +74,8 @@ export const PRODUCTS: Product[] = [
     details: ['Contenido: 500 mililitros.', 'Dispensador incluido.', 'Uso frecuente.'],
     transcript: 'Jabón de manos. Frasco de quinientos mililitros. Precio: nueve mil quinientos pesos.',
     price: 9500, category: 'Higiene personal', available: true, stock: 30,
-    image: art('🧼', '#e8f7f5', '#00695c'), imageAlt: 'Ilustración de un dispensador de jabón de manos', icon: '🧼',
+    image: 'https://images.unsplash.com/photo-1584305574647-0cc949a2bb9f?w=400',
+    imageAlt: 'Dispensador de jabón líquido blanco sobre lavamanos', icon: '🧼',
     tags: ['manos', 'higiene', 'dispensador'],
   },
   {
@@ -83,7 +85,8 @@ export const PRODUCTS: Product[] = [
     details: ['Contenido: 4 rollos.', 'Doble hoja.', 'Suave y absorbente.'],
     transcript: 'Papel higiénico. Paquete de cuatro rollos. Precio: siete mil doscientos pesos.',
     price: 7200, category: 'Higiene personal', available: true, stock: 28,
-    image: art('🧻', '#f2f2f2', '#424242'), imageAlt: 'Ilustración de un paquete de papel higiénico', icon: '🧻',
+    image: 'https://images.unsplash.com/photo-1584464491033-06628f3a6b7b?w=400',
+    imageAlt: 'Paquete de rollos de papel higiénico blanco apilados', icon: '🧻',
     tags: ['papel', 'baño', 'higiene'],
   },
   {
@@ -93,7 +96,8 @@ export const PRODUCTS: Product[] = [
     details: ['Potencia: 9 watts.', 'Luz cálida.', 'Casquillo estándar E27.'],
     transcript: 'Bombillo LED de nueve watts. Luz cálida. Precio: doce mil cuatrocientos pesos.',
     price: 12400, category: 'Productos para el hogar', available: true, stock: 12,
-    image: art('💡', '#fff8d6', '#8a6d00'), imageAlt: 'Ilustración de un bombillo LED encendido', icon: '💡',
+    image: 'https://images.unsplash.com/photo-1565814329452-e1efa11c5b89?w=400',
+    imageAlt: 'Bombillo LED encendido con luz cálida amarilla sobre fondo oscuro', icon: '💡',
     tags: ['luz', 'ahorro', 'hogar'],
   },
   {
@@ -103,7 +107,8 @@ export const PRODUCTS: Product[] = [
     details: ['Incluye escoba y recogedor.', 'Mango extensible.', 'Uso interior y exterior.'],
     transcript: 'Set de escoba y recogedor. Precio: quince mil pesos. Mango extensible.',
     price: 15000, category: 'Productos para el hogar', available: true, stock: 14,
-    image: art('🧹', '#f1f6e8', '#4b6b00'), imageAlt: 'Ilustración de una escoba y un recogedor', icon: '🧹',
+    image: 'https://images.unsplash.com/photo-1558618047-3c8c76ca7d13?w=400',
+    imageAlt: 'Escoba y recogedor de plástico azul apoyados en la pared', icon: '🧹',
     tags: ['limpieza', 'escoba', 'hogar'],
   },
   {
@@ -113,7 +118,8 @@ export const PRODUCTS: Product[] = [
     details: ['Contenido: 250 mililitros.', 'Uso diario.', 'Rápida absorción.'],
     transcript: 'Crema hidratante. Frasco de doscientos cincuenta mililitros. Precio: dieciséis mil ochocientos pesos.',
     price: 16800, category: 'Cuidado personal', available: true, stock: 16,
-    image: art('🧴', '#ffeaf1', '#9c2452'), imageAlt: 'Ilustración de un frasco de crema hidratante', icon: '🧴',
+    image: 'https://images.unsplash.com/photo-1556228578-8c89e6adf883?w=400',
+    imageAlt: 'Frasco blanco de crema hidratante con tapa dorada sobre fondo rosado', icon: '🧴',
     tags: ['piel', 'hidratación', 'diario'],
   },
   {
@@ -123,7 +129,8 @@ export const PRODUCTS: Product[] = [
     details: ['Contenido: 150 mililitros.', 'Con flúor.', 'Protección diaria.'],
     transcript: 'Pasta de dientes. Tubo de ciento cincuenta mililitros. Precio: seis mil pesos.',
     price: 6000, category: 'Cuidado personal', available: true, stock: 35,
-    image: art('🪥', '#eaf4ff', '#005fcc'), imageAlt: 'Ilustración de un tubo de pasta de dientes y un cepillo', icon: '🪥',
+    image: 'https://images.unsplash.com/photo-1607613009820-a29f7bb81c04?w=400',
+    imageAlt: 'Tubo de pasta de dientes azul y blanco junto a un cepillo dental', icon: '🪥',
     tags: ['dientes', 'flúor', 'higiene'],
   },
 ];

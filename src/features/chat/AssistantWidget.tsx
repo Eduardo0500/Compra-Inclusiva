@@ -5,7 +5,7 @@ import { useAssistant } from './useAssistant';
 import styles from './AssistantWidget.module.css';
 
 export function AssistantWidget() {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
   const {
     messages, send, busy, error, catalogKind,
     speechState, supportsRec, supportsSpeech,
@@ -70,7 +70,8 @@ export function AssistantWidget() {
     });
   };
 
-  if (!isAuthenticated) return null;
+  // Guard DESPUÉS de todos los hooks — no rompe las reglas de React
+  if (!isAuthenticated || user?.role === 'admin') return null;
 
   return (
     <>

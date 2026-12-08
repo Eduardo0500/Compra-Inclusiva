@@ -347,3 +347,7 @@ abbr[title] { text-decoration: underline dotted; cursor: help; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
+
+html.visual-alerts .feedback-ok,
+html.visual-alerts .feedback-error,
+html.visual-alerts [role="alert"] { animation: pulse-border 1.2s ease-in-out 2; }

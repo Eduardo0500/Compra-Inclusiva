@@ -42,6 +42,7 @@ export function ChatPage() {
           <strong>Modo demostración:</strong> respuestas basadas en el catálogo real de la tienda.
         </p>
         <p className="muted">Tu catálogo: {catalogKind}.</p>
+        <p><Link to="/ayuda">Guía de ayuda</Link></p>
 
         {/* Controles de voz (TTS) */}
         {supportsSpeech && (

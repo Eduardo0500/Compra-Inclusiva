@@ -60,6 +60,10 @@ export function useAssistant() {
   const [ttsEnabled, setTts]      = useState(
     () => needs.includes('visual') || prefs.readContent
   );
+
+  useEffect(() => {
+    if (prefs.readContent) setTts(true);
+  }, [prefs.readContent]);
   const [ttsSpeed, setTtsSpeed]   = useState(1.0);
   const [lastText, setLastText]   = useState('');
 

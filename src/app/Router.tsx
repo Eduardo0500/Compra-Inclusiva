@@ -23,6 +23,7 @@ import { AccessibilityProfilePage } from '../features/profile/AccessibilityProfi
 import { AccessibilityNeedsPage } from '../features/profile/AccessibilityNeedsPage';
 import { ChatPage } from '../features/chat/ChatPage';
 import { AdminPage } from '../features/admin/AdminPage';
+import { HelpPage } from '../features/help/HelpPage';
 
 /** Sincroniza el ProductsContext con la variable global que usa catalog.ts */
 function ProductsSync({ children }: { children: React.ReactNode }) {
@@ -64,6 +65,7 @@ export function AppRouter() {
                     <Route path="/profile/accessibility" element={protectedRoute(<AccessibilityProfilePage />)} />
                     <Route path="/profile/needs" element={protectedRoute(<AccessibilityNeedsPage />)} />
                     <Route path="/chat" element={protectedRoute(<ChatPage />)} />
+                    <Route path="/ayuda" element={protectedRoute(<HelpPage />)} />
                     <Route path="*" element={<Navigate to="/welcome" replace />} />
                   </Routes>
                 </ProductsSync>

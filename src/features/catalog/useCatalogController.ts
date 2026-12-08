@@ -58,7 +58,7 @@ export function useCatalogController(kind: CatalogKind) {
       : `No se pudo agregar ${product.name}. Revisa la disponibilidad.`;
     setStatus({ text, ok });
     announce(text);
-    if (ok && features.visual && prefs.readContent) {
+    if (ok && prefs.readContent) {
       speak(`${product.name}. ${formatPrice(product.price)}. ${product.simpleDescription}. Agregado al carrito.`);
     }
     return ok;

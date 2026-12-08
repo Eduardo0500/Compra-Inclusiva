@@ -3,6 +3,7 @@ import {
   type CSSProperties, type KeyboardEvent,
   type PointerEvent as RPointerEvent, type SVGProps,
 } from 'react';
+import { Link } from 'react-router-dom';
 import { useAccessibility } from '../../app/AccessibilityContext';
 import { useOptionalAuth } from '../../app/AuthContext';
 import { safeStorage, STORAGE_KEYS } from '../../services/storage';
@@ -443,7 +444,15 @@ export function AccessibilityButton() {
 
           {/* Body: categorías plegables */}
           <div className={styles.panelBody}>
-            {/* Sección «Para ti» cuando hay recomendadas */}
+        <div className={styles.row} style={{ borderBottom: 'none', paddingBottom: 0 }}>
+          <div className={styles.rowLabel}>
+            <p className={styles.rowDesc} role="status" aria-live="polite">
+              {activeCount > 0 ? activeCount + ' opción(es) activas.' : 'Ninguna opción activa.'}
+            </p>
+          </div>
+        </div>
+
+        {/* Sección «Para ti» cuando hay recomendadas */}
             {rec.length > 0 && !normalizedQuery && (
               <p className={styles.sectionTitle}>Mi configuración personalizada</p>
             )}
@@ -471,6 +480,9 @@ export function AccessibilityButton() {
               }}>
               Centrar botón
             </button>
+            <Link className={styles.footerBtn} to="/ayuda" onClick={() => setOpen(false)}>
+              Guía de ayuda
+            </Link>
             <p className={styles.footerNote}>Alt&nbsp;+&nbsp;A abre y cierra este menú.</p>
           </div>
         </div>

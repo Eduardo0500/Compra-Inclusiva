@@ -4,8 +4,8 @@
 .fab {
   position: fixed;
   z-index: 1100;
-  width: 56px;
-  height: 56px;
+  width: 62px;
+  height: 62px;
   border-radius: 50%;
   background-color: var(--color-primary);
   color: #fff;
@@ -18,7 +18,7 @@
   touch-action: none;
   user-select: none;
 }
-html.large-buttons .fab { width: 64px; height: 64px; }
+html.large-buttons .fab { width: 70px; height: 70px; }
 .fab:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 4px; }
 .fabDragging { cursor: grabbing; box-shadow: 0 10px 28px rgba(0,0,0,.5); }
 

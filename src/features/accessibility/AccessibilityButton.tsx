@@ -1,4 +1,4 @@
-import {
+﻿import {
   useCallback, useEffect, useId, useMemo, useRef, useState,
   type CSSProperties, type KeyboardEvent,
   type PointerEvent as RPointerEvent, type SVGProps,
@@ -26,7 +26,7 @@ const TOOL_ICONS: Record<AccessibilityTool, string> = {
   readContent: '▶', keyboardNavigation: '⌨', colorMode: '◧',
 };
 const MARGIN = 16;
-const FAB    = 56;
+const FAB    = 62;
 const MOVE_STEP = 24;
 
 /* ── Helpers de viewport ────────────────────────────────────────────────── */
@@ -79,7 +79,7 @@ export function AccessibilityButton() {
   const needs   = needsForUser(user);
   const rec     = recommendedToolsForNeeds(needs);
   const catKind = catalogKindForUser(user);
-  const fabSize = prefs.largeButtons ? 64 : FAB;
+  const fabSize = prefs.largeButtons ? 70 : FAB;
 
   /* categorías recomendadas para este usuario */
   const recCatIds = useMemo(
@@ -382,7 +382,7 @@ export function AccessibilityButton() {
         onPointerCancel={onUp}
         onClick={onFabClick}
       >
-        <A11yIcon aria-hidden="true" />
+        <A11yIcon aria-hidden="true" width="30" height="30" />
         {activeCount > 0 && (
           <span className={styles.fabBadge} aria-hidden="true">{activeCount}</span>
         )}
@@ -519,3 +519,7 @@ function CloseIcon(p: SVGProps<SVGSVGElement>) {
     </svg>
   );
 }
+
+
+
+

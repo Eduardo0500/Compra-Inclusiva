@@ -7,7 +7,6 @@ import { useAuth } from '../../app/AuthContext';
 import { useAccessibility } from '../../app/AccessibilityContext';
 import { useUserRegistry } from '../../app/UserRegistryContext';
 import { CATALOG_KIND_LABELS, catalogKindForUser, needsLabel, needsForUser } from '../../services/identity';
-import { DEMO_PASSWORD } from '../../services/password';
 import logo from '../../assets/logo.png';
 
 interface LoginValues {
@@ -99,19 +98,6 @@ export function LoginPage() {
             <Link to="/register" className="btn btn-secondary">Crear cuenta</Link>
           </div>
         </form>
-        <aside className="demo-box" aria-labelledby="demo-title">
-          <h2 id="demo-title">Cuentas de demostración</h2>
-          <p>Prueba cada catálogo con la contraseña <strong>{DEMO_PASSWORD}</strong>:</p>
-          <ul>
-            <li>maria@ejemplo.com · catálogo visual</li>
-            <li>carlos@ejemplo.com · catálogo auditivo</li>
-            <li>ana@ejemplo.com · catálogo motriz</li>
-            <li>pedro@ejemplo.com · catálogo cognitivo</li>
-            <li>elena@ejemplo.com · catálogo combinado</li>
-            <li>laura@ejemplo.com · catálogo general</li>
-          </ul>
-          <p className="muted">Los pagos y el asistente funcionan en modo demostración; no se procesan pagos reales.</p>
-        </aside>
       </main>
     </>
   );

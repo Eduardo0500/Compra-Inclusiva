@@ -4,7 +4,7 @@
  * Lee y guarda datos en la API cuando VITE_API_BASE_URL está definida,
  * o en localStorage como fallback (modo demo sin servidor).
  */
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../app/AuthContext';
 import { useUserRegistry } from '../../app/UserRegistryContext';
@@ -13,7 +13,7 @@ import { useProducts } from '../../app/ProductsContext';
 import { LEVEL_LABELS } from '../../services/identity';
 import { formatPrice } from '../../services/catalog';
 import { CATEGORIES } from '../../features/catalog/products';
-import type { Product, ProductCategory } from '../../types/catalog';
+import type { Order, Product, ProductCategory } from '../../types/catalog';
 import type { AccessibilityPreferences } from '../../types/accessibility';
 import type { DisabilityLevelData, User } from '../../types/user';
 import styles from './AdminPage.module.css';
@@ -740,12 +740,179 @@ function UsersTab({ localUsers, localRemove, announce }: {
 }
 
 /* ═══════════════════════════════════════════════════════════════════
+   PESTAÑA: Pedidos — historial de compras
+   ═══════════════════════════════════════════════════════════════════ */
+const LOCAL_ORDERS_KEY = 'compra-facil:orders-by-user';
+const ORDER_STATUSES: Order['status'][] = ['Confirmado', 'Preparando', 'Entregado', 'Cancelado'];
+
+function readLocalOrders(): Order[] {
+  try {
+    const grouped = JSON.parse(localStorage.getItem(LOCAL_ORDERS_KEY) ?? '{}') as Record<string, Order[]>;
+    return Object.values(grouped).flat().sort((a, b) => b.date.localeCompare(a.date));
+  } catch {
+    return [];
+  }
+}
+
+function writeLocalOrderStatus(orderId: string, status: Order['status']) {
+  try {
+    const grouped = JSON.parse(localStorage.getItem(LOCAL_ORDERS_KEY) ?? '{}') as Record<string, Order[]>;
+    for (const key of Object.keys(grouped)) {
+      grouped[key] = grouped[key].map(o => o.id === orderId ? { ...o, status } : o);
+    }
+    localStorage.setItem(LOCAL_ORDERS_KEY, JSON.stringify(grouped));
+  } catch { /* almacenamiento no disponible */ }
+}
+
+function OrdersTab({ users, announce, onProductsChanged }: {
+  users: User[];
+  announce: (m: string) => void;
+  onProductsChanged: () => Promise<void>;
+}) {
+  const [orders, setOrders]       = useState<Order[]>([]);
+  const [loading, setLoading]     = useState(true);
+  const [apiError, setApiError]   = useState('');
+  const [busqueda, setBusqueda]   = useState('');
+  const [estado, setEstado]       = useState('');
+  const [toast, setToast]         = useState('');
+
+  const showToast = (msg: string) => { setToast(msg); announce(msg); setTimeout(() => setToast(''), 3500); };
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setApiError('');
+    try {
+      if (USE_API) {
+        const data = await apiFetch<Order[]>('/api/orders/admin');
+        setOrders(data);
+      } else {
+        setOrders(readLocalOrders());
+      }
+    } catch (e) {
+      setApiError((e as Error).message);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { void load(); }, [load]);
+
+  const userById = useMemo(() => new Map(users.map(u => [u.id, u])), [users]);
+
+  const changeStatus = async (order: Order, status: Order['status']) => {
+    try {
+      if (USE_API) {
+        await apiFetch(`/api/orders/admin/${order.id}/status`, {
+          method: 'PATCH',
+          body: JSON.stringify({ status }),
+        });
+        await load();
+        if (status === 'Cancelado') await onProductsChanged();
+      } else {
+        writeLocalOrderStatus(order.id, status);
+        setOrders(prev => prev.map(o => o.id === order.id ? { ...o, status } : o));
+      }
+      showToast(`Pedido ${order.id}: estado "${status}".`);
+    } catch (e) {
+      showToast(`Error: ${(e as Error).message}`);
+    }
+  };
+
+  const filtrados = orders.filter(o => {
+    const cliente = userById.get(o.userId);
+    const q = busqueda.toLocaleLowerCase('es');
+    const texto = `${o.id} ${cliente?.name ?? ''} ${cliente?.email ?? ''} ${o.userId}`.toLocaleLowerCase('es');
+    return (!q || texto.includes(q)) && (!estado || o.status === estado);
+  });
+
+  return (
+    <section aria-labelledby="tab-title">
+      <h2 id="tab-title" className={styles.tabTitle}>
+        Historial de compras {!loading && `(${orders.length})`}
+        {USE_API && <span style={{ fontSize:'.72rem', color:'var(--color-success)', marginLeft:'.5rem', fontWeight:400 }}>● API</span>}
+      </h2>
+
+      {toast && <p className="feedback feedback-ok" role="status"><span aria-hidden="true">✓</span> {toast}</p>}
+      {apiError && <p className="feedback" style={{ background:'var(--color-error)', color:'#fff' }} role="alert">⚠ {apiError}</p>}
+
+      <div className={styles.filterRow}>
+        <div className="field" style={{ flex:'1 1 220px', marginBottom:0 }}>
+          <label htmlFor="order-search">Buscar pedido</label>
+          <input id="order-search" type="search" value={busqueda} placeholder="Número, cliente o correo…"
+            onChange={e => setBusqueda(e.target.value)} />
+        </div>
+        <div className="field" style={{ flex:'1 1 180px', marginBottom:0 }}>
+          <label htmlFor="order-status">Estado</label>
+          <select id="order-status" value={estado} onChange={e => setEstado(e.target.value)}>
+            <option value="">Todos</option>
+            {ORDER_STATUSES.map(s => <option key={s} value={s}>{s}</option>)}
+          </select>
+        </div>
+      </div>
+
+      <p role="status" className={styles.countNote}>{filtrados.length} de {orders.length} pedidos</p>
+
+      {loading ? (
+        <p role="status" style={{ padding:'2rem', textAlign:'center', color:'var(--color-text-muted)' }}>Cargando pedidos…</p>
+      ) : filtrados.length === 0 ? (
+        <p role="status" className={styles.emptyMsg}>Todavía no hay compras registradas.</p>
+      ) : (
+        <div className={styles.tableWrapper}>
+          <table className={styles.table} aria-label="Historial de compras">
+            <caption className="sr-only">Pedidos realizados por los clientes</caption>
+            <thead>
+              <tr>
+                <th scope="col">Pedido</th>
+                <th scope="col">Cliente</th>
+                <th scope="col">Fecha</th>
+                <th scope="col">Productos</th>
+                <th scope="col">Total</th>
+                <th scope="col">Estado</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filtrados.map((o, i) => {
+                const cliente = userById.get(o.userId);
+                return (
+                  <tr key={o.id} className={i % 2 === 1 ? styles.zebra : ''}>
+                    <td className={styles.bold}>{o.id}</td>
+                    <td>
+                      {cliente
+                        ? <><span className={styles.bold}>{cliente.name}</span><br /><span className={styles.small}>{cliente.email}</span></>
+                        : <span className={styles.muted}>{o.userId}</span>}
+                    </td>
+                    <td className={styles.small}>{formatFecha(o.date)}</td>
+                    <td className={styles.small}>
+                      {o.items.map(it => `${it.quantity}× ${it.name}`).join(', ')}
+                    </td>
+                    <td className={styles.bold}>{formatPrice(o.total)}</td>
+                    <td>
+                      <select
+                        value={o.status}
+                        aria-label={`Estado del pedido ${o.id}`}
+                        onChange={e => void changeStatus(o, e.target.value as Order['status'])}>
+                        {ORDER_STATUSES.map(s => <option key={s} value={s}>{s}</option>)}
+                      </select>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════════
    Componente principal
    ═══════════════════════════════════════════════════════════════════ */
-type TabId = 'dashboard' | 'productos' | 'usuarios';
+type TabId = 'dashboard' | 'productos' | 'pedidos' | 'usuarios';
 const TABS: { id: TabId; label: string }[] = [
   { id:'dashboard', label:'📊 Dashboard' },
   { id:'productos', label:'📦 Productos' },
+  { id:'pedidos',   label:'🧾 Pedidos'   },
   { id:'usuarios',  label:'👥 Usuarios'  },
 ];
 
@@ -823,6 +990,7 @@ export function AdminPage() {
       <main id="main-content" className={styles.main} tabIndex={-1}>
         {tab === 'dashboard' && <DashboardTab users={apiUsers} products={apiProducts} />}
         {tab === 'productos' && <ProductsTab announce={announce} onProductsChanged={reloadProducts} />}
+        {tab === 'pedidos'   && <OrdersTab users={apiUsers} announce={announce} onProductsChanged={reloadProducts} />}
         {tab === 'usuarios'  && <UsersTab localUsers={users} localRemove={removeUser} announce={announce} />}
       </main>
     </div>

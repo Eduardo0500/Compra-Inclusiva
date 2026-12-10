@@ -30,7 +30,7 @@ export interface OrderItem {
   price: number;
 }
 
-export type OrderStatus = 'Confirmado' | 'Preparando' | 'Entregado';
+export type OrderStatus = 'Confirmado' | 'Preparando' | 'Entregado' | 'Cancelado';
 
 export interface Order {
   id: string;

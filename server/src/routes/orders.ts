@@ -31,15 +31,32 @@ ordersRouter.post('/', requireAuth, async (req: AuthRequest, res) => {
     const orderItems: Array<{ productId: string; name: string; quantity: number; price: number }> = [];
     let total = 0;
 
+    // Fase 1: validar todos los productos y sus cantidades antes de tocar el stock.
     for (const item of items) {
+      const quantity = Number(item.quantity);
+      if (!Number.isInteger(quantity) || quantity <= 0) {
+        throw new Error(`Cantidad inválida para el producto ${item.productId}.`);
+      }
       const { rows } = await db.execute({ sql: `SELECT * FROM products WHERE id=? AND deleted_at IS NULL AND available=1`, args: [item.productId] });
       const product = rows[0] as Record<string, unknown> | undefined;
       if (!product) throw new Error(`Producto ${item.productId} no disponible.`);
-      if ((product.stock as number) < item.quantity) throw new Error(`Stock insuficiente de ${product.name}. Disponible: ${product.stock}.`);
-      await db.execute({ sql: `UPDATE products SET stock=stock-?,updated_at=datetime('now') WHERE id=?`, args: [item.quantity, item.productId] });
+      if ((product.stock as number) < quantity) {
+        throw new Error(`Stock insuficiente de ${product.name}. Disponible: ${product.stock}.`);
+      }
       const price = product.price as number;
-      total += price * item.quantity;
-      orderItems.push({ productId: item.productId, name: product.name as string, quantity: item.quantity, price });
+      total += price * quantity;
+      orderItems.push({ productId: item.productId, name: product.name as string, quantity, price });
+    }
+
+    // Fase 2: descontar stock solo si sigue disponible (evita sobreventa).
+    for (const oi of orderItems) {
+      const result = await db.execute({
+        sql: `UPDATE products SET stock=stock-?,updated_at=datetime('now') WHERE id=? AND stock>=?`,
+        args: [oi.quantity, oi.productId, oi.quantity],
+      });
+      if (result.rowsAffected === 0) {
+        throw new Error(`Stock insuficiente de ${oi.name}. Intenta con menos unidades.`);
+      }
     }
 
     const orderId = `CF-${Date.now().toString(36).toUpperCase().slice(-8)}`;

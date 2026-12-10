@@ -61,6 +61,8 @@ export function CheckoutPage() {
   const [order, setOrder]         = useState<Order | null>(null);
   const [accepted, setAccepted]   = useState(false);
   const [message, setMessage]     = useState('');
+  const [error, setError]         = useState('');
+  const [submitting, setSubmitting] = useState(false);
   const [payment, setPayment]     = useState<'efectivo' | 'tarjeta-demostracion'>('efectivo');
   const [delivery, setDelivery]   = useState<Delivery>({
     fullName: user?.deliveryAddress?.fullName ?? user?.name ?? '',
@@ -75,8 +77,6 @@ export function CheckoutPage() {
   const needs   = needsForUser(user);
   const adapt   = getCheckoutAdaptation(needs, user?.disabilityLevels);
 
-  if (lines.length === 0 && !order) return <Navigate to="/cart" replace />;
-
   const go = (next: number, text: string) => {
     setStep(next);
     setMessage(text);
@@ -88,6 +88,10 @@ export function CheckoutPage() {
   useEffect(() => {
     if (adapt.moveFocusOnStep) stepTitleRef.current?.focus();
   }, [step, adapt.moveFocusOnStep]);
+
+  // Redirige solo cuando ya no hay nada que comprar ni pedido confirmado.
+  // Debe ir después de todos los hooks para no cambiar el orden de los hooks.
+  if (lines.length === 0 && !order && !submitting) return <Navigate to="/cart" replace />;
 
   const submitDelivery = (event: FormEvent) => {
     event.preventDefault();
@@ -104,24 +108,29 @@ export function CheckoutPage() {
     go(4, 'Datos de entrega guardados.');
   };
 
-  const confirmOrder = () => {
-    if (!accepted || !user) return;
-    const created = createOrder({
-      items: lines.map(({ product, quantity }) => ({
-        productId: product.id, name: product.name, quantity, price: product.price,
-      })),
-      total:    subtotal,
-      delivery: { ...delivery, paymentMethod: payment },
-    });
-    if (!created) {
-      setMessage('No se pudo crear el pedido. Vuelve a revisar tu carrito.');
-      announce('No se pudo crear el pedido.');
-      return;
+  const confirmOrder = async () => {
+    if (!accepted || !user || submitting) return;
+    setSubmitting(true);
+    setError('');
+    try {
+      const created = await createOrder({
+        items: lines.map(({ product, quantity }) => ({
+          productId: product.id, name: product.name, quantity, price: product.price,
+        })),
+        total:    subtotal,
+        delivery: { ...delivery, paymentMethod: payment },
+      });
+      updateUser({ ...user, deliveryAddress: delivery, cart: {}, orders: [created.id, ...(user.orders ?? [])] });
+      setOrder(created);
+      setStep(7);
+      announce(`Pedido ${created.id} confirmado. Puedes consultarlo en Mis pedidos.`);
+    } catch (e) {
+      const detail = (e as Error).message || 'No se pudo crear el pedido.';
+      setError(detail);
+      announce(`No se pudo crear el pedido. ${detail}`);
+    } finally {
+      setSubmitting(false);
     }
-    updateUser({ ...user, deliveryAddress: delivery, cart: {}, orders: [created.id, ...(user.orders ?? [])] });
-    setOrder(created);
-    setStep(7);
-    announce(`Pedido ${created.id} confirmado. Puedes consultarlo en Mis pedidos.`);
   };
 
   /* ── estilos según adaptaciones ── */
@@ -156,6 +165,12 @@ export function CheckoutPage() {
         {message && (
           <p className="feedback feedback-ok" role={adapt.visualOnly ? 'alert' : 'status'}>
             <span aria-hidden="true">✓</span> {message}
+          </p>
+        )}
+
+        {error && (
+          <p className="feedback" role="alert" style={{ background: 'var(--color-error)', color: '#fff' }}>
+            <span aria-hidden="true">⚠</span> {error}
           </p>
         )}
 
@@ -321,7 +336,9 @@ export function CheckoutPage() {
                   </label>
                 </div>
                 <div className="actions" style={spacingStyle}>
-                  <button className={btnCls} disabled={!accepted} onClick={confirmOrder}>Confirmar pedido</button>
+                   <button className={btnCls} disabled={!accepted || submitting} onClick={confirmOrder}>
+                     {submitting ? 'Confirmando…' : 'Confirmar pedido'}
+                   </button>
                   <button className={ghostCls} onClick={() => go(5, 'Volviendo al resumen.')}>Volver</button>
                 </div>
               </>

@@ -2,11 +2,13 @@ import { useEffect } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { SkipLink } from '../../shared/SkipLink';
 import { useShop } from '../../app/ShopContext';
+import { useAuth } from '../../app/AuthContext';
 import { formatPrice } from '../../services/catalog';
 import { useVoiceReader } from '../../shared/useVoiceReader';
 
 export function OrdersPage() {
   const { orders, getOrder } = useShop();
+  const { user } = useAuth();
   const { id } = useParams();
   const selected = id ? getOrder(id) : null;
   const { readOnMount, speak } = useVoiceReader();
@@ -23,6 +25,8 @@ export function OrdersPage() {
         `Estado: ${selected.status}. ` +
         `Fecha: ${new Date(selected.date).toLocaleDateString('es-CO')}. ` +
         `Entrega para ${selected.delivery.fullName} en ${selected.delivery.city}. ` +
+        `Correo de contacto: ${user?.email || 'no indicado'}. ` +
+        `Teléfono de contacto: ${selected.delivery.phone || 'no indicado'}. ` +
         `Productos: ${productos}. ` +
         `Total: ${formatPrice(selected.total)}.`
       );
@@ -58,6 +62,8 @@ export function OrdersPage() {
               <div><dt>Fecha</dt><dd>{new Date(selected.date).toLocaleString('es-CO')}</dd></div>
               <div><dt>Estado</dt><dd><span className="tag">{selected.status}</span></dd></div>
               <div><dt>Entrega</dt><dd>{selected.delivery.fullName} · {selected.delivery.address}, {selected.delivery.city}</dd></div>
+              <div><dt>Correo</dt><dd>{user?.email || 'No indicado'}</dd></div>
+              <div><dt>Teléfono</dt><dd>{selected.delivery.phone || 'No indicado'}</dd></div>
               <div><dt>Pago</dt><dd>{selected.delivery.paymentMethod === 'efectivo' ? 'Contra entrega' : 'Tarjeta de demostración'}</dd></div>
             </dl>
 

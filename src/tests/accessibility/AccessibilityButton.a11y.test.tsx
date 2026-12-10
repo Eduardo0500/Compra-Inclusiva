@@ -4,6 +4,7 @@
  */
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect } from 'vitest';
+import { MemoryRouter } from 'react-router-dom';
 import { AccessibilityButton } from '../../features/accessibility/AccessibilityButton';
 import { AccessibilityProvider } from '../../app/AccessibilityContext';
 import { safeStorage, STORAGE_KEYS } from '../../services/storage';
@@ -16,9 +17,11 @@ function renderBtn() {
     document.body.appendChild(region);
   }
   return render(
-    <AccessibilityProvider>
-      <AccessibilityButton />
-    </AccessibilityProvider>
+    <MemoryRouter>
+      <AccessibilityProvider>
+        <AccessibilityButton />
+      </AccessibilityProvider>
+    </MemoryRouter>
   );
 }
 

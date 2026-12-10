@@ -3,50 +3,66 @@ import { useSearchParams } from 'react-router-dom';
 import { useAccessibility } from '../../app/AccessibilityContext';
 import { useAuth } from '../../app/AuthContext';
 import { useShop } from '../../app/ShopContext';
-import { formatPrice, getCategories, queryProducts } from '../../services/catalog';
+import { useProducts } from '../../app/ProductsContext';
+import { formatPrice, getCategories } from '../../services/catalog';
 import { needsForUser, type CatalogKind } from '../../services/identity';
 import type { Product, ProductCategory } from '../../types/catalog';
 
 type Sort = 'default' | 'low' | 'high' | 'name';
 
+const normalize = (v: string) =>
+  v.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('es');
+
 export function useCatalogController(kind: CatalogKind) {
   const { user } = useAuth();
   const { addToCart } = useShop();
   const { prefs, announce } = useAccessibility();
+  const { products: allProducts } = useProducts();   // ← reactivo a cambios de la API
   const [params] = useSearchParams();
-  const [search, setSearch] = useState(params.get('q') ?? '');
+  const [search, setSearch]     = useState(params.get('q') ?? '');
   const [category, setCategory] = useState<ProductCategory | ''>(
     (params.get('category') as ProductCategory | null) ?? ''
   );
-  const [sort, setSort] = useState<Sort>('default');
+  const [sort, setSort]   = useState<Sort>('default');
   const [status, setStatus] = useState<{ text: string; ok: boolean } | null>(null);
 
   useEffect(() => {
-    const nextCategory = params.get('category') as ProductCategory | null;
+    const nextCat = params.get('category') as ProductCategory | null;
     setSearch(params.get('q') ?? '');
-    setCategory(nextCategory && getCategories().includes(nextCategory) ? nextCategory : '');
+    setCategory(nextCat && getCategories().includes(nextCat) ? nextCat : '');
   }, [params]);
 
-  const products = useMemo(
-    () => queryProducts({ search, category, sort, availableOnly: true }),
-    [search, category, sort]
-  );
+  // Filtra directamente desde el contexto (reactivo)
+  const products = useMemo(() => {
+    const term = normalize(search);
+    const filtered = allProducts.filter(p => {
+      const catMatch    = !category || p.category === category;
+      const haystack    = normalize([p.name, p.description, p.simpleDescription, p.category, ...p.tags].join(' '));
+      const searchMatch = !term || haystack.includes(term);
+      const availMatch  = p.available && p.stock > 0;
+      return catMatch && searchMatch && availMatch;
+    });
+    if (sort === 'low')  return [...filtered].sort((a, b) => a.price - b.price);
+    if (sort === 'high') return [...filtered].sort((a, b) => b.price - a.price);
+    if (sort === 'name') return [...filtered].sort((a, b) => a.name.localeCompare(b.name, 'es'));
+    return filtered;
+  }, [allProducts, search, category, sort]);
 
-  const needs = needsForUser(user);
+  const needs    = needsForUser(user);
   const features = useMemo(() => ({
-    visual: kind === 'visual' || kind === 'combinado',
+    visual:   kind === 'visual'   || kind === 'combinado',
     auditiva: kind === 'auditivo' || kind === 'combinado',
-    motriz: kind === 'motriz' || kind === 'combinado',
-    cognitiva: kind === 'cognitivo' || kind === 'combinado',
+    motriz:   kind === 'motriz'   || kind === 'combinado',
+    cognitiva:kind === 'cognitivo'|| kind === 'combinado',
   }), [kind]);
 
   const speak = useCallback((text: string) => {
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined') {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = 'es-CO';
-      utterance.rate = 0.95;
-      window.speechSynthesis.speak(utterance);
+      const utt = new SpeechSynthesisUtterance(text);
+      utt.lang = 'es-CO';
+      utt.rate  = 0.95;
+      window.speechSynthesis.speak(utt);
     }
     announce(text);
   }, [announce]);
@@ -62,16 +78,14 @@ export function useCatalogController(kind: CatalogKind) {
       speak(`${product.name}. ${formatPrice(product.price)}. ${product.simpleDescription}. Agregado al carrito.`);
     }
     return ok;
-  }, [addToCart, announce, features.visual, prefs.readContent, speak]);
+  }, [addToCart, announce, prefs.readContent, speak]);
 
   const readProduct = useCallback((product: Product) => {
     speak(`${product.name}. ${formatPrice(product.price)}. ${product.description} ${product.details.join(' ')}`);
   }, [speak]);
 
   const resetFilters = useCallback(() => {
-    setSearch('');
-    setCategory('');
-    setSort('default');
+    setSearch(''); setCategory(''); setSort('default');
     announce('Filtros eliminados. Se muestran todos los productos.');
   }, [announce]);
 

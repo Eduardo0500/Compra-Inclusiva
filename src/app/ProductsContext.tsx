@@ -31,10 +31,7 @@ export function ProductsProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading]   = useState(false);  // sin API, carga es instantánea
 
   const reload = useCallback(async () => {
-    if (!USE_API) {
-      setProducts(STATIC_PRODUCTS);
-      return;
-    }
+    if (!USE_API) return;   // modo demo: productos ya están en estado inicial
     setLoading(true);
     try {
       const res = await fetch(`${API_BASE}/api/products`, { credentials: 'include' });
@@ -42,14 +39,16 @@ export function ProductsProvider({ children }: { children: ReactNode }) {
       const data = await res.json() as Product[];
       setProducts(data);
     } catch {
-      // Si falla la API, seguir con los estáticos
       setProducts(STATIC_PRODUCTS);
     } finally {
       setLoading(false);
     }
   }, []);
 
-  useEffect(() => { void reload(); }, [reload]);
+  // Solo carga desde la red cuando hay API configurada
+  useEffect(() => {
+    if (USE_API) void reload();
+  }, [reload]);
 
   const value = useMemo(() => ({ products, loading, reload }), [products, loading, reload]);
 

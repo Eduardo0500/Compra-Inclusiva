@@ -1,26 +1,51 @@
+import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { SkipLink } from '../../shared/SkipLink';
 import { useAccessibility } from '../../app/AccessibilityContext';
 import { useShop } from '../../app/ShopContext';
+import { useProducts } from '../../app/ProductsContext';
 import { cartLines, formatPrice } from '../../services/catalog';
 import { catalogKindForUser } from '../../services/identity';
 import { useAuth } from '../../app/AuthContext';
+import { useVoiceReader } from '../../shared/useVoiceReader';
 
 export function CartPage() {
   const { cart, setQuantity, removeFromCart, clearCart, subtotal, cartCount } = useShop();
   const { announce } = useAccessibility();
   const { user } = useAuth();
-  const lines = cartLines(cart);
+  const { products: _p } = useProducts();  // asegura que el carrito se re-renderice cuando la API actualiza productos
+  const { speak, readOnMount, enabled: voiceEnabled } = useVoiceReader();
   const kind = catalogKindForUser(user);
+
+  // Calcula líneas usando los productos actualizados
+  const lines = cartLines(cart);
+
+  // Leer el resumen del carrito al entrar (solo usuarios con voz activa)
+  useEffect(() => {
+    if (lines.length === 0) {
+      readOnMount('Tu carrito está vacío.');
+    } else {
+      readOnMount(
+        `Tu carrito tiene ${cartCount} producto${cartCount === 1 ? '' : 's'}. ` +
+        lines.map(l => `${l.product.name}, ${l.quantity} unidad${l.quantity > 1 ? 'es' : ''}, ${formatPrice(l.subtotal)}`).join('. ') +
+        `. Total: ${formatPrice(subtotal)}.`
+      );
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const changeQuantity = (id: string, name: string, next: number) => {
     setQuantity(id, next);
-    announce(`Cantidad de ${name}: ${Math.max(0, next)}.`);
+    const msg = `Cantidad de ${name}: ${Math.max(0, next)}.`;
+    announce(msg);
+    if (voiceEnabled) speak(msg);
   };
 
   const remove = (id: string, name: string) => {
     removeFromCart(id);
-    announce(`${name} eliminado del carrito.`);
+    const msg = `${name} eliminado del carrito.`;
+    announce(msg);
+    if (voiceEnabled) speak(msg);
   };
 
   return (
@@ -40,7 +65,7 @@ export function CartPage() {
             <div className="cart-list">
               {lines.map(({ product, quantity, subtotal: lineSubtotal }) => (
                 <article className="cart-row" key={product.id} aria-labelledby={`cart-${product.id}`}>
-                  <img src={product.image} alt="" className="cart-thumb" />
+                  <img src={product.image} alt={product.imageAlt} className="cart-thumb" />
                   <div>
                     <h2 id={`cart-${product.id}`}>{product.name}</h2>
                     <p className="muted">{product.category} · {formatPrice(product.price)} cada uno</p>
@@ -76,14 +101,11 @@ export function CartPage() {
                 <Link className="btn btn-primary" to="/checkout">Continuar con la compra</Link>
                 <Link className="btn btn-secondary" to={`/catalog/${kind}`}>Seguir comprando</Link>
                 <button className="btn btn-ghost" type="button"
-                  onClick={() => {
-                    clearCart();
-                    announce('Carrito vaciado.');
-                  }}>
+                  onClick={() => { clearCart(); announce('Carrito vaciado.'); if (voiceEnabled) speak('Carrito vaciado.'); }}>
                   Vaciar carrito
                 </button>
               </div>
-              <p className="muted">Esta tienda no procesa pagos reales. La compra se confirma al final del proceso.</p>
+              <p className="muted">Esta tienda no procesa pagos reales.</p>
             </div>
           </>
         )}

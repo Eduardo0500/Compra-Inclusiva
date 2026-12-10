@@ -8,6 +8,7 @@ import { useShop } from '../../app/ShopContext';
 import { cartLines, formatPrice } from '../../services/catalog';
 import { catalogKindForUser, needsForUser } from '../../services/identity';
 import { getCheckoutAdaptation } from './profileAdaptations';
+import { useVoiceReader } from '../../shared/useVoiceReader';
 import type { Order } from '../../types/catalog';
 
 const STEPS = [
@@ -52,6 +53,7 @@ export function CheckoutPage() {
   const { cart, createOrder, subtotal, cartCount } = useShop();
   const { user, updateUser } = useAuth();
   const { announce } = useAccessibility();
+  const { speak } = useVoiceReader();
   const navigate = useNavigate();
   const stepTitleRef = useRef<HTMLHeadingElement>(null);
 
@@ -79,6 +81,7 @@ export function CheckoutPage() {
     setStep(next);
     setMessage(text);
     announce(`Paso ${next} de 7. ${text}`);
+    speak(`Paso ${next} de 7. ${STEPS[next - 1]}. ${text}`);
   };
 
   // Mueve el foco al título del paso cuando corresponde (WCAG 2.4.3)
